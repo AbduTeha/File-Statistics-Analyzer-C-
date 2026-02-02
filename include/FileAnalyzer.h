@@ -47,4 +47,4 @@ struct FileInfo {
     static FileAgeCategory categorizeAge(const std::chrono::system_clock::time_point& modTime);
 };
 
-#endif
+#endifs
