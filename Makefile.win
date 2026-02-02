@@ -1,0 +1,100 @@
+# Makefile for Windows (nmake)
+# Usage: nmake /f Makefile.win [target]
+
+CC = cl
+CFLAGS = /EHsc /std:c++17 /I.\include /O2 /D_WIN32_WINNT=0x0A00 /D_CRT_SECURE_NO_WARNINGS /W3
+LDFLAGS = /SUBSYSTEM:CONSOLE
+TARGET = fstats.exe
+BUILD_DIR = build
+BIN_DIR = bin
+
+# Source files
+SRCS = \
+    src\main.cpp \
+    src\Config.cpp \
+    src\FileAnalyzer.cpp \
+    src\DirectoryScanner.cpp \
+    src\StatisticsAggregator.cpp \
+    src\ReportGenerator.cpp
+
+# Object files
+OBJS = $(SRCS:src\%.cpp=$(BUILD_DIR)\%.obj)
+
+# Default target
+all: dirs $(BIN_DIR)\$(TARGET)
+
+# Create directories
+dirs:
+    @if not exist "$(BUILD_DIR)" mkdir $(BUILD_DIR)
+    @if not exist "$(BIN_DIR)" mkdir $(BIN_DIR)
+
+# Link executable
+$(BIN_DIR)\$(TARGET): $(OBJS)
+    $(CC) $(LDFLAGS) $(OBJS) /Fe:$@
+    @echo.
+    @echo Executable created: $@
+
+# Compile source files
+$(BUILD_DIR)\main.obj: src\main.cpp include\Config.h
+    $(CC) $(CFLAGS) /c $< /Fo$@
+
+$(BUILD_DIR)\Config.obj: src\Config.cpp include\Config.h
+    $(CC) $(CFLAGS) /c $< /Fo$@
+
+$(BUILD_DIR)\FileAnalyzer.obj: src\FileAnalyzer.cpp include\FileAnalyzer.h
+    $(CC) $(CFLAGS) /c $< /Fo$@
+
+$(BUILD_DIR)\DirectoryScanner.obj: src\DirectoryScanner.cpp include\DirectoryScanner.h
+    $(CC) $(CFLAGS) /c $< /Fo$@
+
+$(BUILD_DIR)\StatisticsAggregator.obj: src\StatisticsAggregator.cpp include\StatisticsAggregator.h
+    $(CC) $(CFLAGS) /c $< /Fo$@
+
+$(BUILD_DIR)\ReportGenerator.obj: src\ReportGenerator.cpp include\ReportGenerator.h
+    $(CC) $(CFLAGS) /c $< /Fo$@
+
+# Debug build
+debug: CFLAGS = /EHsc /std:c++17 /I.\include /Zi /Od /D_DEBUG /D_WIN32_WINNT=0x0A00 /D_CRT_SECURE_NO_WARNINGS /W4
+debug: LDFLAGS = /DEBUG /SUBSYSTEM:CONSOLE
+debug: dirs $(BIN_DIR)\$(TARGET)_debug.exe
+
+$(BIN_DIR)\$(TARGET)_debug.exe: $(OBJS)
+    $(CC) $(LDFLAGS) $(OBJS) /Fe:$@
+    @echo Debug executable created: $@
+
+# Run tests
+test: all
+    @echo Running tests...
+    @$(BIN_DIR)\$(TARGET) . --help
+    @echo.
+    @$(BIN_DIR)\$(TARGET) . --depth 0
+    @echo.
+    @$(BIN_DIR)\$(TARGET) . --format json --output test.json
+    @echo Test complete.
+
+# Clean build files
+clean:
+    @if exist "$(BUILD_DIR)" rmdir /S /Q $(BUILD_DIR)
+    @if exist "$(BIN_DIR)" rmdir /S /Q $(BIN_DIR)
+    @if exist "test.json" del test.json
+    @if exist "report.html" del report.html
+    @if exist "output.csv" del output.csv
+    @echo Cleaned build files.
+
+# Run the program
+run: all
+    $(BIN_DIR)\$(TARGET) .
+
+# Help
+help:
+    @echo Available targets:
+    @echo   all     - Build release version (default)
+    @echo   debug   - Build debug version
+    @echo   test    - Build and run tests
+    @echo   clean   - Remove all build files
+    @echo   run     - Build and run on current directory
+    @echo   help    - Show this help
+    @echo.
+    @echo Usage: nmake /f Makefile.win [target]
+
+.PHONY: all debug test clean run help dirs
